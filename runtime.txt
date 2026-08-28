@@ -1,0 +1,105 @@
+# Telegram Streak Userbot
+
+Юзербот на Telethon, который отслеживает два Telegram ID в одном чате.
+
+День считается успешным только тогда, когда оба участника отправили хотя бы одно сообщение в этот календарный день.
+
+## Установка
+
+```bash
+python -m venv .venv
+```
+
+Linux/macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+Windows:
+
+```powershell
+.venv\Scripts\activate
+```
+
+Затем:
+
+```bash
+pip install -r requirements.txt
+```
+
+## Настройка
+
+Скопируйте `.env.example` в `.env` и заполните:
+
+```env
+API_ID=
+API_HASH=
+SESSION_NAME=streak_userbot
+
+CHAT_ID=
+USER_A_ID=
+USER_B_ID=
+
+BASE_FIRST_NAME=Verifure
+BASE_LAST_NAME=
+
+TIMEZONE=Europe/Warsaw
+```
+
+`API_ID` и `API_HASH` берутся из Telegram API development tools.
+
+`CHAT_ID`, `USER_A_ID` и `USER_B_ID` — числовые ID.
+
+## Запуск
+
+```bash
+python -m app.main
+```
+
+При первом запуске Telethon попросит номер телефона, код Telegram и при необходимости пароль двухфакторной аутентификации. После этого создастся session-файл.
+
+**Никому не передавайте `.session`: он даёт доступ к авторизованной сессии Telegram.**
+
+## Команды
+
+В чате от имени своего аккаунта:
+
+```text
+.streak
+```
+
+Показывает состояние огонька.
+
+```text
+.streak_reset
+```
+
+Сбрасывает серию и устанавливает имя:
+
+`🔥 Verifure · 0`
+
+## Логика
+
+Сообщение USER_A отмечает A за текущий календарный день.
+
+Сообщение USER_B отмечает B.
+
+Когда A и B отмечены в один день, день засчитывается один раз.
+
+Если предыдущий календарный день тоже был засчитан, серия увеличивается. Иначе начинается новая серия с 1.
+
+Часовой пояс берётся из `TIMEZONE`.
+
+## Docker
+
+```bash
+docker build -t telegram-streak-userbot .
+docker run --rm -it --env-file .env -v "$PWD:/app" telegram-streak-userbot
+```
+
+При первом запуске удобнее сначала авторизовать session локально, затем использовать созданный `.session` в контейнере.
+
+## Важное ограничение
+
+Юзербот реагирует только на сообщения из `CHAT_ID` и только на `USER_A_ID`/`USER_B_ID`. Другие сообщения не влияют на серию.

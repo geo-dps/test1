@@ -1,0 +1,63 @@
+from __future__ import annotations
+
+import asyncio
+import logging
+import sys
+
+from aiogram import Bot, Dispatcher
+from aiogram.client.default import DefaultBotProperties
+from aiogram.enums import ParseMode
+
+from bot.config import load_config
+from bot.db import init_db
+from bot.handlers import router
+from bot.middlewares import ConfigMiddleware
+from bot.scheduler import setup_scheduler
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+    stream=sys.stdout,
+)
+logger = logging.getLogger(__name__)
+
+
+async def main() -> None:
+    config = load_config()
+
+    await init_db(config.database_path)
+
+    bot = Bot(
+        token=config.bot_token,
+        default=DefaultBotProperties(parse_mode=ParseMode.HTML),
+    )
+    dp = Dispatcher()
+
+    dp.update.middleware(ConfigMiddleware(config))
+    dp.include_router(router)
+
+    scheduler = setup_scheduler(bot, config)
+    scheduler.start()
+
+    logger.info("Бот запускается... TZ=%s", config.timezone)
+
+    try:
+        await bot.delete_webhook(drop_pending_updates=True)
+        await dp.start_polling(
+            bot,
+            allowed_updates=[
+                "message",
+                "callback_query",
+                "business_connection",
+                "business_message",
+                "edited_business_message",
+                "deleted_business_messages",
+            ],
+        )
+    finally:
+        scheduler.shutdown(wait=False)
+        await bot.session.close()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

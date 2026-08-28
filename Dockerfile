@@ -1,0 +1,12 @@
+API_ID=
+API_HASH=
+SESSION_NAME=streak_userbot
+
+CHAT_ID=
+USER_A_ID=
+USER_B_ID=
+
+BASE_FIRST_NAME=Verifure
+BASE_LAST_NAME=
+
+TIMEZONE=Europe/Warsaw
